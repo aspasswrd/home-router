@@ -81,3 +81,7 @@ automatically.
 Deploying to a remote router (`./install.sh <user@host>`, from the repo root)
 requires `REMOTE_DIR` to be set in the environment to the path on the remote
 host where this repo should live.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
