@@ -1,0 +1,108 @@
+flush ruleset
+
+include "/etc/router/nftables-vars.nft"
+
+table inet router_filter {
+  set bypass4 {
+    type ipv4_addr
+    flags interval
+    elements = {
+      0.0.0.0/8,
+      10.0.0.0/8,
+      100.64.0.0/10,
+      127.0.0.0/8,
+      169.254.0.0/16,
+      172.16.0.0/12,
+      192.0.0.0/24,
+      192.0.2.0/24,
+      192.168.0.0/16,
+      198.18.0.0/15,
+      198.51.100.0/24,
+      203.0.113.0/24,
+      224.0.0.0/4,
+      240.0.0.0/4
+    }
+  }
+
+  # Per-device VPN mode membership (MAC-keyed). Populated by
+  # router-set-device-mode / router-apply-device-modes at runtime; a device
+  # in none of these sets stays in Direct mode. Dispatch wired in `prerouting`
+  # once every currently-connected device has been seeded into a set.
+  set selective_clients {
+    type ether_addr
+  }
+
+  set foreign_vpn_clients {
+    type ether_addr
+  }
+
+  set force_vpn_clients {
+    type ether_addr
+  }
+
+  chain prerouting {
+    type filter hook prerouting priority mangle; policy accept;
+
+    iifname $lan_if ip saddr $lan_net ip daddr @bypass4 return
+    iifname $lan_if ip saddr $lan_net udp dport { 53, 67, 68, 123 } return
+    iifname $lan_if ip saddr $lan_net tcp dport 53 return
+
+    # Devices absent from all three sets stay in Direct mode (no rule matches, falls
+    # through to the chain's `accept` policy untouched).
+    iifname $lan_if ip saddr $lan_net ether saddr @selective_clients meta l4proto tcp meta mark set 1 tproxy ip to :$tproxy_port accept
+    iifname $lan_if ip saddr $lan_net ether saddr @selective_clients meta l4proto udp meta mark set 1 tproxy ip to :$tproxy_port accept
+    iifname $lan_if ip saddr $lan_net ether saddr @foreign_vpn_clients meta l4proto tcp meta mark set 1 tproxy ip to :$foreign_tproxy_port accept
+    iifname $lan_if ip saddr $lan_net ether saddr @foreign_vpn_clients meta l4proto udp meta mark set 1 tproxy ip to :$foreign_tproxy_port accept
+    iifname $lan_if ip saddr $lan_net ether saddr @force_vpn_clients meta l4proto tcp meta mark set 1 tproxy ip to :$force_tproxy_port accept
+    iifname $lan_if ip saddr $lan_net ether saddr @force_vpn_clients meta l4proto udp meta mark set 1 tproxy ip to :$force_tproxy_port accept
+  }
+
+  chain input {
+    type filter hook input priority filter; policy drop;
+
+    iifname "lo" accept
+    ct state established,related accept
+    ct state invalid drop
+
+    iifname $lan_if ip saddr $lan_net accept
+    iifname $lan_if udp dport { 67, 68 } accept
+    ip protocol icmp accept
+    ip6 nexthdr ipv6-icmp accept
+
+    iifname $lan_if ip saddr $lan_net tcp dport 22 accept
+  }
+
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+
+    ct state established,related accept
+    ct state invalid drop
+    iifname $lan_if oifname $wan_if ip saddr $lan_net tcp flags syn / syn,rst tcp option maxseg size set 1360
+    iifname $lan_if oifname $wan_if ip saddr $lan_net accept
+  }
+
+  chain output_mangle {
+    type route hook output priority mangle; policy accept;
+
+    oifname $wan_if tcp flags syn / syn,rst tcp option maxseg size set 1360
+  }
+
+  chain output {
+    type filter hook output priority filter; policy accept;
+  }
+}
+
+table ip router_nat {
+  chain prerouting {
+    type nat hook prerouting priority dstnat; policy accept;
+
+    iifname $lan_if ip saddr $lan_net udp dport 53 dnat to $lan_ip:53
+    iifname $lan_if ip saddr $lan_net tcp dport 53 dnat to $lan_ip:53
+  }
+
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+
+    oifname $wan_if ip saddr $lan_net masquerade
+  }
+}

@@ -1,0 +1,455 @@
+{
+  "log": {
+    "loglevel": "warning"
+  },
+  "dns": {
+    "hosts": {
+      "dns.google": [
+        "8.8.8.8",
+        "8.8.4.4"
+      ],
+      "one.one.one.one": [
+        "1.1.1.1",
+        "1.0.0.1"
+      ]
+    },
+    "servers": [
+      {
+        "address": "1.1.1.1",
+        "domains": [
+          "geosite:ru-blocked",
+          "geosite:gfw",
+          "geosite:openai",
+          "geosite:facebook",
+          "geosite:instagram",
+          "geosite:twitter",
+          "geosite:discord",
+          "geosite:youtube",
+          "geosite:linkedin",
+          "geosite:netflix",
+          "domain:anthropic.com",
+          "domain:claude.ai",
+          "domain:claude.com",
+          "domain:claudeusercontent.com",
+          "domain:claudeassets.com"
+        ],
+        "skipFallback": true
+      },
+      {
+        "address": "77.88.8.8",
+        "domains": [
+          "geosite:private",
+          "geosite:ru-available-only-inside",
+          "geosite:category-gov-ru"
+        ],
+        "skipFallback": true
+      },
+      "77.88.8.8",
+      "77.88.8.1"
+    ],
+    "tag": "dns"
+  },
+  "inbounds": [
+    {
+      "tag": "socks-local",
+      "listen": "127.0.0.1",
+      "port": 10808,
+      "protocol": "mixed",
+      "settings": {
+        "auth": "noauth",
+        "udp": true
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      }
+    },
+    {
+      "tag": "http-local",
+      "listen": "127.0.0.1",
+      "port": 11809,
+      "protocol": "http",
+      "settings": {},
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls"
+        ],
+        "routeOnly": true
+      }
+    },
+    {
+      "tag": "dns-in",
+      "listen": "127.0.0.1",
+      "port": 1053,
+      "protocol": "dokodemo-door",
+      "settings": {
+        "address": "8.8.8.8",
+        "port": 53,
+        "network": "tcp,udp"
+      }
+    },
+    {
+      "tag": "tproxy-lan",
+      "listen": "0.0.0.0",
+      "port": 12345,
+      "protocol": "dokodemo-door",
+      "settings": {
+        "network": "tcp,udp",
+        "followRedirect": true
+      },
+      "streamSettings": {
+        "sockopt": {
+          "tproxy": "tproxy"
+        }
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      }
+    },
+    {
+      "tag": "tproxy-foreign",
+      "listen": "0.0.0.0",
+      "port": 12346,
+      "protocol": "dokodemo-door",
+      "settings": {
+        "network": "tcp,udp",
+        "followRedirect": true
+      },
+      "streamSettings": {
+        "sockopt": {
+          "tproxy": "tproxy"
+        }
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      }
+    },
+    {
+      "tag": "tproxy-force",
+      "listen": "0.0.0.0",
+      "port": 12347,
+      "protocol": "dokodemo-door",
+      "settings": {
+        "network": "tcp,udp",
+        "followRedirect": true
+      },
+      "streamSettings": {
+        "sockopt": {
+          "tproxy": "tproxy"
+        }
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": [
+          "http",
+          "tls",
+          "quic"
+        ],
+        "routeOnly": true
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "direct",
+      "protocol": "freedom"
+    },
+    {
+      "tag": "vpn-xray",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "bootstrap.invalid",
+            "port": 443,
+            "users": [
+              {
+                "id": "00000000-0000-4000-8000-000000000000",
+                "encryption": "none",
+                "security": "auto"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "xhttp",
+        "security": "tls",
+        "tlsSettings": {
+          "serverName": "bootstrap.invalid",
+          "allowInsecure": false,
+          "alpn": [
+            "h2"
+          ],
+          "fingerprint": "chrome"
+        },
+        "xhttpSettings": {
+          "path": "/bootstrap",
+          "mode": "stream-one",
+          "extra": {
+            "xPaddingBytes": "100-1000",
+            "noSSEHeader": false,
+            "noGRPCHeader": false,
+            "xmux": {
+              "maxConcurrency": "16-32",
+              "cMaxReuseTimes": "64-128",
+              "hMaxRequestTimes": "600-900",
+              "hMaxReusableSecs": "1800-3000",
+              "hKeepAlivePeriod": 0
+            }
+          }
+        }
+      },
+      "mux": {
+        "enabled": false,
+        "concurrency": -1
+      }
+    },
+    {
+      "tag": "vpn-naive",
+      "protocol": "socks",
+      "settings": {
+        "servers": [{ "address": "127.0.0.1", "port": 10809 }]
+      }
+    },
+    {
+      "tag": "block",
+      "protocol": "blackhole"
+    },
+    {
+      "tag": "dns-out",
+      "protocol": "dns"
+    }
+  ],
+  "routing": {
+    "domainStrategy": "IPIfNonMatch",
+    "rules": [
+      {
+        "type": "field",
+        "outboundTag": "dns-out",
+        "inboundTag": [
+          "dns",
+          "dns-in"
+        ]
+      },
+      {
+        "type": "field",
+        "outboundTag": "vpn-xray",
+        "ip": [
+          "1.1.1.1/32",
+          "1.0.0.1/32"
+        ],
+        "port": 443
+      },
+      {
+        "type": "field",
+        "outboundTag": "direct",
+        "protocol": [
+          "bittorrent"
+        ]
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-lan",
+          "socks-local",
+          "http-local"
+        ],
+        "outboundTag": "direct",
+        "ip": [
+          "geoip:private",
+          "geoip:ru"
+        ]
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-lan",
+          "socks-local",
+          "http-local"
+        ],
+        "outboundTag": "direct",
+        "domain": [
+          "geosite:private",
+          "geosite:ru-available-only-inside",
+          "geosite:category-gov-ru"
+        ]
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-lan",
+          "socks-local",
+          "http-local"
+        ],
+        "outboundTag": "vpn-xray",
+        "domain": [
+          "geosite:ru-blocked",
+          "geosite:gfw",
+          "geosite:openai",
+          "geosite:facebook",
+          "geosite:instagram",
+          "geosite:twitter",
+          "geosite:discord",
+          "geosite:youtube",
+          "geosite:linkedin",
+          "geosite:netflix",
+          "domain:anthropic.com",
+          "domain:claude.ai",
+          "domain:claude.com",
+          "domain:claudeusercontent.com",
+          "domain:claudeassets.com",
+          "domain:discord.com",
+          "domain:discord.gg",
+          "domain:discord.media",
+          "domain:discordapp.com",
+          "domain:discordapp.net",
+          "domain:discordapp.io",
+          "domain:discordapp.org",
+          "domain:discordcdn.com",
+          "domain:discordstatus.com",
+          "domain:discord.co",
+          "domain:discord.dev",
+          "domain:discord.new",
+          "domain:discord.gift",
+          "domain:discord.gifts",
+          "domain:discord.store",
+          "domain:discord.tools",
+          "domain:discord.design",
+          "domain:discord-activities.com",
+          "domain:discordactivities.com",
+          "domain:discordsays.com",
+          "domain:discordmerch.com",
+          "domain:discordpartygames.com",
+          "domain:images.discordapp.net",
+          "domain:dl.discordapp.net",
+          "domain:discord-attachments-uploads-prd.storage.googleapis.com"
+        ]
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-lan",
+          "socks-local",
+          "http-local"
+        ],
+        "outboundTag": "vpn-xray",
+        "ip": [
+          "geoip:ru-blocked",
+          "geoip:facebook",
+          "geoip:twitter"
+        ]
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-foreign"
+        ],
+        "ip": [
+          "geoip:private",
+          "geoip:ru"
+        ],
+        "outboundTag": "direct"
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-foreign"
+        ],
+        "domain": [
+          "geosite:private",
+          "geosite:ru-available-only-inside",
+          "geosite:category-gov-ru"
+        ],
+        "outboundTag": "direct"
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-foreign"
+        ],
+        "port": "0-65535",
+        "outboundTag": "vpn-xray"
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-force"
+        ],
+        "ip": [
+          "geoip:private"
+        ],
+        "outboundTag": "direct"
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-force"
+        ],
+        "domain": [
+          "geosite:private"
+        ],
+        "outboundTag": "direct"
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-force"
+        ],
+        "port": "0-65535",
+        "outboundTag": "vpn-xray"
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-lan"
+        ],
+        "network": "udp",
+        "port": "50000-65535",
+        "outboundTag": "vpn-xray"
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-lan"
+        ],
+        "network": "udp",
+        "port": "3478-3481",
+        "outboundTag": "vpn-xray"
+      },
+      {
+        "type": "field",
+        "inboundTag": [
+          "tproxy-lan"
+        ],
+        "network": "udp",
+        "port": "19300-19350",
+        "outboundTag": "vpn-xray"
+      },
+      {
+        "type": "field",
+        "port": "0-65535",
+        "outboundTag": "direct"
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh nftables bypass addresses for the active VPN subscription node
+After=nftables.service network-online.target
+Requires=nftables.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/router-vpn-subscription sync-endpoints

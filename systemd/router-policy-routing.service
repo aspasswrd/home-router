@@ -1,0 +1,14 @@
+[Unit]
+Description=Policy routing for LAN transparent proxy
+After=network-pre.target
+Before=network-online.target xray-router.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/router-policy-routing start
+ExecStop=/usr/local/libexec/router-policy-routing stop
+
+[Install]
+WantedBy=multi-user.target

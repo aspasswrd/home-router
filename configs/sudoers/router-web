@@ -1,0 +1,6 @@
+router-web ALL=(root) NOPASSWD: /usr/local/sbin/router-set-device-mode
+router-web ALL=(root) NOPASSWD: /usr/local/sbin/router-restart-xray
+router-web ALL=(root) NOPASSWD: /usr/local/sbin/router-rollback-simple-nat
+router-web ALL=(root) NOPASSWD: /usr/local/sbin/router-restore-selective-vpn
+router-web ALL=(root) NOPASSWD: /usr/local/sbin/router-backup-configs
+router-web ALL=(root) NOPASSWD: /usr/local/sbin/router-vpn-subscription

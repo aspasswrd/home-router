@@ -1,0 +1,8 @@
+"""Filesystem locations used by router management code."""
+ROUTER_DIR = "/etc/router"
+DEVICE_STATE = ROUTER_DIR + "/device-vpn-modes.json"
+TRANSPORT_STATE = ROUTER_DIR + "/vpn-transport.json"
+VPN_SUBSCRIPTION = ROUTER_DIR + "/vpn-subscription.json"
+VPN_SUBSCRIPTION_CACHE = ROUTER_DIR + "/vpn-subscription-cache.json"
+ROUTER_ENV = ROUTER_DIR + "/router.env"
+DHCP_LEASES = "/var/lib/misc/dnsmasq.leases"

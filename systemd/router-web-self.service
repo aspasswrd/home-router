@@ -1,0 +1,17 @@
+[Unit]
+Description=Router self-service VPN routing UI (router.lan.example)
+After=network.target nftables.service
+Requires=nftables.service
+
+[Service]
+Type=simple
+User=router-web
+Group=router-web
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_SETUID CAP_SETGID CAP_NET_ADMIN CAP_NET_RAW
+ExecStart=/usr/bin/python3 /usr/local/share/router/self_app.py
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

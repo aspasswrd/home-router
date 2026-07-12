@@ -1,0 +1,45 @@
+flush ruleset
+
+include "/etc/router/nftables-vars.nft"
+
+table inet router_filter {
+  chain input {
+    type filter hook input priority filter; policy drop;
+
+    iifname "lo" accept
+    ct state established,related accept
+    ct state invalid drop
+    iifname $lan_if ip saddr $lan_net accept
+    iifname $lan_if udp dport { 67, 68 } accept
+    ip protocol icmp accept
+    iifname $lan_if ip saddr $lan_net tcp dport 22 accept
+  }
+
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+
+    ct state established,related accept
+    ct state invalid drop
+    iifname $lan_if oifname $wan_if ip saddr $lan_net tcp flags syn / syn,rst tcp option maxseg size set 1360
+    iifname $lan_if oifname $wan_if ip saddr $lan_net accept
+  }
+
+  chain output {
+    type filter hook output priority filter; policy accept;
+  }
+}
+
+table ip router_nat {
+  chain prerouting {
+    type nat hook prerouting priority dstnat; policy accept;
+
+    iifname $lan_if ip saddr $lan_net udp dport 53 dnat to $lan_ip:53
+    iifname $lan_if ip saddr $lan_net tcp dport 53 dnat to $lan_ip:53
+  }
+
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+
+    oifname $wan_if ip saddr $lan_net masquerade
+  }
+}

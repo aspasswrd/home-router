@@ -1,0 +1,14 @@
+[Unit]
+Description=Restore per-device VPN mode nftables sets from persisted state
+After=nftables.service
+Requires=nftables.service
+Before=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/router-apply-device-modes
+ExecStartPost=/usr/local/sbin/router-vpn-subscription sync-endpoints
+
+[Install]
+WantedBy=multi-user.target

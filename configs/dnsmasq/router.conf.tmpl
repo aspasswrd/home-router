@@ -1,0 +1,25 @@
+interface=${LAN_IF}
+bind-interfaces
+listen-address=127.0.0.1,${LAN_IP}
+
+domain-needed
+bogus-priv
+no-resolv
+server=127.0.0.1#1053
+
+dhcp-authoritative
+dhcp-range=${DHCP_RANGE_START},${DHCP_RANGE_END},255.255.255.0,12h
+dhcp-option=option:router,${LAN_IP}
+dhcp-option=option:dns-server,${LAN_IP}
+dhcp-option=option:domain-name,${LAN_DOMAIN}
+domain=${LAN_DOMAIN}
+local=/${LAN_DOMAIN}/
+expand-hosts
+
+# Router web UI.
+address=/net.${LAN_DOMAIN}/${LAN_IP}
+
+# Stable addresses for mesh/AP infrastructure - uncomment and adjust for your
+# own hardware (MAC address and a free IP inside your LAN subnet).
+#dhcp-host=aa:bb:cc:00:00:01,mesh-ap-1,192.168.50.2,infinite
+#dhcp-host=aa:bb:cc:00:00:02,mesh-ap-2,192.168.50.3,infinite
